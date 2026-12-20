@@ -1,5 +1,6 @@
 // create server
 const express = require('express');
+const path = require('path');
 const cookieParser = require('cookie-parser');
 const authRoutes = require('./routes/auth.routes');
 const foodRoutes = require('./routes/food.routes');
@@ -13,6 +14,7 @@ app.use(cors({
 }));
 app.use(cookieParser());
 app.use(express.json());
+app.use('/videos', express.static(path.join(__dirname, '../../vdeos')));
 
 app.get("/", (req, res) => {
     res.send("Hello World");

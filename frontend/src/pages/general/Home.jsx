@@ -1,28 +1,32 @@
 import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import axios from 'axios';
 import '../../styles/reels.css'
 import ReelFeed from '../../components/ReelFeed'
 
 const Home = () => {
     const [ videos, setVideos ] = useState([])
+    const [ isUnauthorized, setIsUnauthorized ] = useState(false)
     // Autoplay behavior is handled inside ReelFeed
 
     useEffect(() => {
-        axios.get("http://localhost:3000/api/food", { withCredentials: true })
+        axios.get("http://localhost:5001/api/food", { withCredentials: true })
             .then(response => {
-
-                console.log(response.data);
-
+                setIsUnauthorized(false)
                 setVideos(response.data.foodItems)
             })
-            .catch(() => { /* noop: optionally handle error */ })
+            .catch((err) => {
+                if (err?.response?.status === 401) {
+                    setIsUnauthorized(true)
+                }
+            })
     }, [])
 
     // Using local refs within ReelFeed; keeping map here for dependency parity if needed
 
     async function likeVideo(item) {
 
-        const response = await axios.post("http://localhost:3000/api/food/like", { foodId: item._id }, {withCredentials: true})
+        const response = await axios.post("http://localhost:5001/api/food/like", { foodId: item._id }, {withCredentials: true})
 
         if(response.data.like){
             console.log("Video liked");
@@ -35,7 +39,7 @@ const Home = () => {
     }
 
     async function saveVideo(item) {
-        const response = await axios.post("http://localhost:3000/api/food/save", { foodId: item._id }, { withCredentials: true })
+        const response = await axios.post("http://localhost:5001/api/food/save", { foodId: item._id }, { withCredentials: true })
         
         if(response.data.save){
             setVideos((prev) => prev.map((v) => v._id === item._id ? { ...v, savesCount: v.savesCount + 1 } : v))
@@ -49,7 +53,15 @@ const Home = () => {
             items={videos}
             onLike={likeVideo}
             onSave={saveVideo}
-            emptyMessage="No videos available."
+            emptyMessage={
+                isUnauthorized ? (
+                    <>
+                        Please <Link to="/user/login">log in</Link> or <Link to="/register">register</Link> to view food reels.
+                    </>
+                ) : (
+                    "No videos available."
+                )
+            }
         />
     )
 }
